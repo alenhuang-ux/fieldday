@@ -8,7 +8,7 @@
       rel="icon"
       href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="%2316483f"/><path d="M18 16h28v32H18z" fill="%23f7f4ea"/><path d="M23 24h18M23 31h18M23 38h12" stroke="%23b83931" stroke-width="4" stroke-linecap="round"/></svg>'
     />
-    <link rel="stylesheet" href="./styles.css?v=kai-font-v24" />
+    <link rel="stylesheet" href="./styles.css?v=kai-font-v25" />
   </head>
   <body>
     <div class="app-shell">
@@ -139,6 +139,7 @@
           <span>已選取</span>
         </div>
         <button id="clearSelection" type="button">清除</button>
+        <button id="addRecord" type="button">＋新增名單</button>
         <button id="awardListPrint" type="button">A4頒獎清單</button>
         <button id="previewPrint" type="button">預覽列印</button>
       </div>
@@ -202,6 +203,93 @@
           <button id="markUpdatesRead" class="primary-action" value="default" type="button">
             標記已讀
           </button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="recordDialog" class="settings-dialog">
+      <form method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Manual Edit</p>
+            <h2 id="recordDialogTitle">新增名單</h2>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="關閉">×</button>
+        </div>
+
+        <div class="settings-grid">
+          <label class="settings-field" for="recordGradeSelect">
+            <span>年級（決定部別）</span>
+            <select id="recordGradeSelect">
+              <optgroup label="中學部・國中部">
+                <option value="國一">國一</option>
+                <option value="國二">國二</option>
+                <option value="國三">國三</option>
+              </optgroup>
+              <optgroup label="中學部・高中部">
+                <option value="高一">高一</option>
+                <option value="高二">高二</option>
+                <option value="高三">高三</option>
+              </optgroup>
+              <optgroup label="雙語部">
+                <option value="七年">七年</option>
+                <option value="八年">八年</option>
+                <option value="九年">九年</option>
+                <option value="十年">十年</option>
+                <option value="十一年">十一年</option>
+                <option value="十二年">十二年</option>
+              </optgroup>
+            </select>
+          </label>
+
+          <label class="settings-field" for="recordClassInput">
+            <span>班別</span>
+            <input id="recordClassInput" type="text" placeholder="例如：三班、A班" />
+          </label>
+
+          <label class="settings-field" for="recordNamesInput">
+            <span>姓名（接力請每行一位，可含英文名）</span>
+            <textarea id="recordNamesInput" rows="4" placeholder="例如：&#10;王小明&#10;陳小美 CHEN, HSIAO-MEI"></textarea>
+          </label>
+
+          <label class="settings-field" for="recordEventInput">
+            <span>比賽項目</span>
+            <input id="recordEventInput" type="text" placeholder="例如：國一男子組100公尺" />
+          </label>
+
+          <label class="settings-field" for="recordEventEnInput">
+            <span>英文項目（可留空）</span>
+            <input id="recordEventEnInput" type="text" placeholder="例如：Gr. 7 Boys 100 Meters" />
+          </label>
+
+          <label class="settings-field" for="recordRankSelect">
+            <span>名次</span>
+            <select id="recordRankSelect">
+              <option value="1">第一名</option>
+              <option value="2">第二名</option>
+              <option value="3">第三名</option>
+              <option value="4">第四名</option>
+              <option value="5">第五名</option>
+              <option value="6">第六名</option>
+            </select>
+          </label>
+
+          <label class="settings-field" for="recordScoreInput">
+            <span>成績（可留空）</span>
+            <input id="recordScoreInput" type="text" placeholder="例如：12&quot;34、4.56m" />
+          </label>
+
+          <label class="settings-field" for="recordNoteInput">
+            <span>備註（可留空）</span>
+            <input id="recordNoteInput" type="text" placeholder="例如：破大會紀錄" />
+          </label>
+        </div>
+
+        <menu>
+          <button id="recordDelete" class="danger-action" value="default" type="button">刪除此筆</button>
+          <button id="recordRestore" value="default" type="button">還原為原始資料</button>
+          <button value="cancel">關閉</button>
+          <button id="recordSave" class="primary-action" value="default" type="button">儲存</button>
         </menu>
       </form>
     </dialog>
@@ -419,7 +507,7 @@
       </form>
     </dialog>
 
-    <script src="./awards-data.js?v=kai-font-v24"></script>
-    <script src="./app.js?v=kai-font-v24"></script>
+    <script src="./awards-data.js?v=kai-font-v25"></script>
+    <script src="./app.js?v=kai-font-v25"></script>
   </body>
 </html>

@@ -42,6 +42,31 @@ const TEMPLATE_LAYOUT_STORAGE_KEY = "nehs-award-template-layouts-v3";
 const LEGACY_TEMPLATE_LAYOUT_STORAGE_KEY = "nehs-award-template-layouts";
 const RECORD_SNAPSHOT_STORAGE_KEY = "nehs-award-record-snapshot-v1";
 const UPDATE_POPUP_SESSION_KEY = "nehs-award-update-popup";
+const MANUAL_EDITS_STORAGE_KEY = "nehs-award-manual-edits-v1";
+
+const RANK_OPTIONS = [
+  { rank: 1, rankText: "第一名", rankEn: "1st Place" },
+  { rank: 2, rankText: "第二名", rankEn: "2nd Place" },
+  { rank: 3, rankText: "第三名", rankEn: "3rd Place" },
+  { rank: 4, rankText: "第四名", rankEn: "4th Place" },
+  { rank: 5, rankText: "第五名", rankEn: "5th Place" },
+  { rank: 6, rankText: "第六名", rankEn: "6th Place" },
+];
+
+const GRADE_OPTIONS = [
+  { label: "國一", gradeNumber: 7, schoolUnit: "國中部", department: "中學部" },
+  { label: "國二", gradeNumber: 8, schoolUnit: "國中部", department: "中學部" },
+  { label: "國三", gradeNumber: 9, schoolUnit: "國中部", department: "中學部" },
+  { label: "高一", gradeNumber: 10, schoolUnit: "高中部", department: "中學部" },
+  { label: "高二", gradeNumber: 11, schoolUnit: "高中部", department: "中學部" },
+  { label: "高三", gradeNumber: 12, schoolUnit: "高中部", department: "中學部" },
+  { label: "七年", gradeNumber: 7, schoolUnit: "雙語部", department: "雙語部" },
+  { label: "八年", gradeNumber: 8, schoolUnit: "雙語部", department: "雙語部" },
+  { label: "九年", gradeNumber: 9, schoolUnit: "雙語部", department: "雙語部" },
+  { label: "十年", gradeNumber: 10, schoolUnit: "雙語部", department: "雙語部" },
+  { label: "十一年", gradeNumber: 11, schoolUnit: "雙語部", department: "雙語部" },
+  { label: "十二年", gradeNumber: 12, schoolUnit: "雙語部", department: "雙語部" },
+];
 
 const DEFAULT_CERTIFICATE_SETTINGS = {
   title: "一一五學年度全校運動大會",
@@ -90,7 +115,9 @@ const MAX_UPDATE_ITEMS = 40;
 const FONT_SCALE_CENTER_X = A4_POINTS.width / 2;
 const FONT_SCALE_CENTER_Y = 334;
 
-const awards = (window.AWARD_RECORDS ?? []).map(normalizeAward);
+const manualEdits = loadManualEdits();
+const baseAwards = (window.AWARD_RECORDS ?? []).map(normalizeAward);
+let awards = applyManualEdits();
 const initialRecordUpdateState = detectRecordUpdates();
 
 const state = {
@@ -179,6 +206,20 @@ const els = {
   resetTune: document.querySelector("#resetTune"),
   saveTune: document.querySelector("#saveTune"),
   settingsDialog: document.querySelector("#settingsDialog"),
+  addRecord: document.querySelector("#addRecord"),
+  recordDialog: document.querySelector("#recordDialog"),
+  recordDialogTitle: document.querySelector("#recordDialogTitle"),
+  recordGradeSelect: document.querySelector("#recordGradeSelect"),
+  recordClassInput: document.querySelector("#recordClassInput"),
+  recordNamesInput: document.querySelector("#recordNamesInput"),
+  recordEventInput: document.querySelector("#recordEventInput"),
+  recordEventEnInput: document.querySelector("#recordEventEnInput"),
+  recordRankSelect: document.querySelector("#recordRankSelect"),
+  recordScoreInput: document.querySelector("#recordScoreInput"),
+  recordNoteInput: document.querySelector("#recordNoteInput"),
+  recordDelete: document.querySelector("#recordDelete"),
+  recordRestore: document.querySelector("#recordRestore"),
+  recordSave: document.querySelector("#recordSave"),
   certificateTitleInput: document.querySelector("#certificateTitleInput"),
   certificateDateInput: document.querySelector("#certificateDateInput"),
   showBackgroundInput: document.querySelector("#showBackgroundInput"),
@@ -260,10 +301,176 @@ function loadRecordSnapshot() {
   }
 }
 
+function loadManualEdits() {
+  try {
+    const raw = localStorage.getItem(MANUAL_EDITS_STORAGE_KEY);
+    if (!raw) return { edited: {}, added: [], deleted: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      edited: parsed.edited && typeof parsed.edited === "object" ? parsed.edited : {},
+      added: Array.isArray(parsed.added) ? parsed.added : [],
+      deleted: Array.isArray(parsed.deleted) ? parsed.deleted : [],
+    };
+  } catch {
+    return { edited: {}, added: [], deleted: [] };
+  }
+}
+
+function persistManualEdits() {
+  localStorage.setItem(MANUAL_EDITS_STORAGE_KEY, JSON.stringify(manualEdits));
+}
+
+function applyManualEdits() {
+  const deletedSet = new Set(manualEdits.deleted);
+  const merged = baseAwards
+    .filter((item) => !deletedSet.has(item.id))
+    .map((item) =>
+      manualEdits.edited[item.id]
+        ? normalizeAward({ ...item, ...manualEdits.edited[item.id], id: item.id, isManual: true })
+        : item,
+    );
+  const manualAdded = manualEdits.added
+    .filter((item) => !deletedSet.has(item.id))
+    .map((item) => normalizeAward({ ...item, isManual: true }));
+  return [...merged, ...manualAdded];
+}
+
+function refreshAwards() {
+  awards = applyManualEdits();
+  render();
+}
+
+function classifyTypeText(eventName) {
+  if (eventName.includes("400公尺") && eventName.includes("接力") && eventName.includes("混合"))
+    return "400公尺男女混合接力";
+  if (eventName.includes("400公尺") && eventName.includes("接力")) return "400公尺接力";
+  if (eventName.includes("1200公尺") && eventName.includes("接力")) return "1200公尺接力";
+  if (eventName.includes("100公尺") && !eventName.includes("接力")) return "100公尺";
+  if (eventName.includes("200公尺")) return "200公尺";
+  if (eventName.includes("400公尺") && !eventName.includes("接力")) return "400公尺";
+  if (eventName.includes("800公尺")) return "800公尺";
+  if (eventName.includes("1500公尺")) return "1500公尺";
+  if (eventName.includes("跳遠")) return "跳遠";
+  if (eventName.includes("鉛球")) return "鉛球";
+  if (eventName.includes("跳高")) return "跳高";
+  return "全部";
+}
+
+function parseGroupText(eventName) {
+  const match = eventName.match(/男子組|女子組|混合組/);
+  if (match) return match[0];
+  if (eventName.includes("混合")) return "混合組";
+  return "";
+}
+
+function parseNamesInput(value) {
+  return String(value ?? "")
+    .split(/[\n、，,\/]+/)
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+function openRecordDialog(recordId) {
+  const isEdit = Boolean(recordId);
+  const item = isEdit ? awards.find((award) => award.id === recordId) : null;
+  if (isEdit && !item) return;
+
+  els.recordDialog.dataset.editingId = recordId ?? "";
+  els.recordDialogTitle.textContent = isEdit ? "編輯名單" : "新增名單";
+  els.recordGradeSelect.value = item?.gradeLabel ?? "國一";
+  els.recordClassInput.value = item?.className ?? "";
+  els.recordNamesInput.value = item ? item.people.map((person) => person.raw).join("\n") : "";
+  els.recordEventInput.value = item?.eventName ?? "";
+  els.recordEventEnInput.value = item?.eventEn ?? "";
+  els.recordRankSelect.value = String(item?.rank ?? 1);
+  els.recordScoreInput.value = item?.score ?? "";
+  els.recordNoteInput.value = item?.note ?? "";
+  els.recordDelete.style.display = isEdit ? "" : "none";
+  els.recordRestore.style.display = isEdit && manualEdits.edited[recordId] ? "" : "none";
+  els.recordDialog.showModal();
+}
+
+function saveRecordFromForm() {
+  const gradeOption = GRADE_OPTIONS.find((option) => option.label === els.recordGradeSelect.value);
+  const names = parseNamesInput(els.recordNamesInput.value);
+  const rankOption = RANK_OPTIONS.find(
+    (option) => option.rank === Number(els.recordRankSelect.value),
+  );
+  const eventName = els.recordEventInput.value.trim();
+
+  if (!gradeOption || !names.length || !eventName || !rankOption) {
+    window.alert("請填寫：年級、姓名、比賽項目、名次。");
+    return;
+  }
+
+  const fields = {
+    department: gradeOption.department,
+    schoolUnit: gradeOption.schoolUnit,
+    gradeNumber: gradeOption.gradeNumber,
+    gradeLabel: gradeOption.label,
+    className: els.recordClassInput.value.trim(),
+    eventName,
+    eventEn: els.recordEventEnInput.value.trim(),
+    type: classifyTypeText(eventName),
+    group: parseGroupText(eventName),
+    rank: rankOption.rank,
+    rankText: rankOption.rankText,
+    rankEn: rankOption.rankEn,
+    score: els.recordScoreInput.value.trim(),
+    note: els.recordNoteInput.value.trim(),
+    rawName: names.join(" / "),
+    members: names.length > 1 ? names : null,
+  };
+
+  const editingId = els.recordDialog.dataset.editingId;
+  if (editingId) {
+    const addedIndex = manualEdits.added.findIndex((record) => record.id === editingId);
+    if (addedIndex >= 0) {
+      manualEdits.added[addedIndex] = { ...manualEdits.added[addedIndex], ...fields };
+    } else {
+      manualEdits.edited[editingId] = fields;
+    }
+  } else {
+    manualEdits.added.push({ id: `manual-${Date.now()}`, ...fields });
+  }
+
+  persistManualEdits();
+  refreshAwards();
+  els.recordDialog.close();
+}
+
+function deleteRecordFromForm() {
+  const editingId = els.recordDialog.dataset.editingId;
+  if (!editingId) return;
+  if (!window.confirm("確定要刪除這筆名單？自動更新的原始資料會被隱藏。")) return;
+
+  const addedIndex = manualEdits.added.findIndex((record) => record.id === editingId);
+  if (addedIndex >= 0) {
+    manualEdits.added.splice(addedIndex, 1);
+  } else {
+    delete manualEdits.edited[editingId];
+    if (!manualEdits.deleted.includes(editingId)) manualEdits.deleted.push(editingId);
+  }
+  state.selected.delete(editingId);
+
+  persistManualEdits();
+  refreshAwards();
+  els.recordDialog.close();
+}
+
+function restoreRecordFromForm() {
+  const editingId = els.recordDialog.dataset.editingId;
+  if (!editingId || !manualEdits.edited[editingId]) return;
+  delete manualEdits.edited[editingId];
+  persistManualEdits();
+  refreshAwards();
+  els.recordDialog.close();
+}
+
 function detectRecordUpdates() {
   const previous = loadRecordSnapshot();
   const currentRecords = Object.fromEntries(
-    awards.map((item) => {
+    baseAwards.map((item) => {
       const snapshot = buildRecordSnapshot(item);
       return [getRecordSnapshotKey(snapshot), snapshot];
     }),
@@ -276,7 +483,7 @@ function detectRecordUpdates() {
   const updates = [];
   const previousRecords = previous.records;
 
-  awards.forEach((item) => {
+  baseAwards.forEach((item) => {
     const current = buildRecordSnapshot(item);
     const old = previousRecords[getRecordSnapshotKey(current)];
 
@@ -650,6 +857,22 @@ function bindEvents() {
     state.selected.clear();
     state.focusedId = null;
     render();
+  });
+
+  els.addRecord.addEventListener("click", () => {
+    openRecordDialog(null);
+  });
+
+  els.recordSave.addEventListener("click", () => {
+    saveRecordFromForm();
+  });
+
+  els.recordDelete.addEventListener("click", () => {
+    deleteRecordFromForm();
+  });
+
+  els.recordRestore.addEventListener("click", () => {
+    restoreRecordFromForm();
   });
 
   els.previewPrint.addEventListener("click", () => {
@@ -1187,6 +1410,7 @@ function renderRow(item) {
   }`;
   const noteHtml = item.note ? `<span class="record-note">${escapeHtml(item.note)}</span>` : "";
   const updateBadge = updated ? `<span class="record-update-badge">更新</span>` : "";
+  const manualBadge = item.isManual ? `<span class="record-manual-badge">手動</span>` : "";
 
   return `
     <article class="record-card${selected}${focused}${updated}" data-id="${item.id}">
@@ -1197,7 +1421,7 @@ function renderRow(item) {
       <div class="name-cell">
         <strong>${escapeHtml(peopleText)}</strong>
         <span>${escapeHtml(enameText || item.eventName)}</span>
-        <span class="record-event">${escapeHtml(item.eventName)}${updateBadge}</span>
+        <span class="record-event">${escapeHtml(item.eventName)}${updateBadge}${manualBadge}</span>
       </div>
       <div class="class-cell">${escapeHtml(classText)}</div>
       <div class="score-cell">
@@ -1205,6 +1429,9 @@ function renderRow(item) {
         ${noteHtml}
       </div>
       <div><span class="template-badge">${item.template}</span></div>
+      <div>
+        <button class="record-edit" data-edit="${item.id}" type="button" aria-label="編輯 ${escapeHtml(peopleText)}">✎</button>
+      </div>
     </article>
   `;
 }
@@ -1222,9 +1449,16 @@ function bindRowEvents() {
     });
   });
 
+  els.awardRows.querySelectorAll("[data-edit]").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      openRecordDialog(button.dataset.edit);
+    });
+  });
+
   els.awardRows.querySelectorAll(".record-card[data-id]").forEach((row) => {
     row.addEventListener("click", (event) => {
-      if (event.target.matches("input")) return;
+      if (event.target.matches("input, button")) return;
       state.focusedId = row.dataset.id;
       render();
     });

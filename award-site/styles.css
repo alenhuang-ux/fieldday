@@ -732,7 +732,7 @@ menu button:disabled {
 
 .record-list-head {
   display: grid;
-  grid-template-columns: 32px 78px minmax(220px, 1.4fr) minmax(150px, 0.8fr) 100px 86px;
+  grid-template-columns: 32px 78px minmax(220px, 1.4fr) minmax(150px, 0.8fr) 100px 86px 36px;
   gap: 18px;
   align-items: center;
   padding: 0 18px 14px;
@@ -752,7 +752,7 @@ menu button:disabled {
 
 .record-card {
   display: grid;
-  grid-template-columns: 32px 78px minmax(220px, 1.4fr) minmax(150px, 0.8fr) 100px 86px;
+  grid-template-columns: 32px 78px minmax(220px, 1.4fr) minmax(150px, 0.8fr) 100px 86px 36px;
   gap: 18px;
   align-items: center;
   min-height: 82px;
@@ -1896,4 +1896,63 @@ menu {
 
 .preview-option:hover {
   color: var(--ink);
+}
+
+/* 手動編輯功能 */
+.record-edit {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.record-edit:hover {
+  color: var(--neon);
+  border-color: var(--neon);
+}
+
+.record-manual-badge {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(204, 255, 0, 0.14);
+  color: var(--neon);
+  font-size: 11px;
+  font-weight: 950;
+}
+
+.settings-field textarea {
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.42);
+  color: #f8fdf2;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.settings-field textarea:focus {
+  outline: none;
+  border-color: var(--neon);
+  box-shadow: 0 0 0 3px rgba(204, 255, 0, 0.14);
+}
+
+.danger-action {
+  color: #ff8a8a;
+  border-color: rgba(255, 77, 77, 0.45);
+}
+
+.danger-action:hover {
+  background: rgba(255, 77, 77, 0.12);
 }
