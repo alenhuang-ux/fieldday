@@ -1,5 +1,5 @@
-// Generated from https://jedi.nehs.hc.edu.tw/sport/award2.php at 2027-01-01T22:27:05+00:00. Do not edit by hand.
-window.AWARD_RECORDS_UPDATED_AT = "2027-01-01T22:27:05+00:00";
+// Generated from https://jedi.nehs.hc.edu.tw/sport/award2.php at 2027-01-02T02:52:11+00:00. Do not edit by hand.
+window.AWARD_RECORDS_UPDATED_AT = "2027-01-02T02:52:11+00:00";
 window.AWARD_RECORDS_SOURCE_URL = "https://jedi.nehs.hc.edu.tw/sport/award2.php";
 window.AWARD_RECORDS = [
   {
